@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: pashafateev/codex-workflows/.github/workflows/codex-review.yml@v1
+    uses: pashafateev/codex-workflows/.github/workflows/codex-review.yml@2e17d40cd2716d8bf41d1ccef292de74e6b63511 # v1.0.0
     with:
       fallback_model: ${{ vars.CODEX_REVIEW_FALLBACK_MODEL }}
     secrets:
@@ -50,7 +50,7 @@ jobs:
       actions: read
       issues: write
       pull-requests: write
-    uses: pashafateev/codex-workflows/.github/workflows/codex-review-feedback.yml@v1
+    uses: pashafateev/codex-workflows/.github/workflows/codex-review-feedback.yml@2e17d40cd2716d8bf41d1ccef292de74e6b63511 # v1.0.0
 ```
 
 Add repository-specific `paths-ignore` entries to the `pull_request` trigger when needed.
@@ -66,4 +66,4 @@ Secrets remain scoped to the caller repository and are passed explicitly to the 
 
 ## Versioning
 
-Callers track the moving major tag `v1`. Backward-compatible updates move that tag forward; breaking changes use a new major tag.
+Release tags such as `v1.0.0` are immutable. Callers pin the full audited commit SHA and retain the release tag in a comment for readability. Update callers through normal pull requests when a new release is published.
