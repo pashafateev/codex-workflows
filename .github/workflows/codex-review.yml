@@ -76,28 +76,20 @@ jobs:
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "OPENAI_API_KEY is not configured; skipping Codex review."
-          else
-            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "::error::OPENAI_API_KEY is not configured."
+            exit 1
           fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v5
         if: steps.pr_context.outputs.same_repo == 'true' && steps.api_key.outputs.available == 'true'
         with:
           ref: refs/pull/${{ steps.pr_context.outputs.number }}/merge
+          fetch-depth: 2
           persist-credentials: false
 
-      - name: Pre-fetch PR refs
-        if: steps.pr_context.outputs.same_repo == 'true' && steps.api_key.outputs.available == 'true'
-        env:
-          PR_BASE_REF: ${{ steps.pr_context.outputs.base_ref }}
-          PR_NUMBER: ${{ steps.pr_context.outputs.number }}
-        run: |
-          git fetch --no-tags origin \
-            "$PR_BASE_REF" \
-            "+refs/pull/$PR_NUMBER/head"
-
       - name: Initialize Codex feedback artifact
+        if: always()
         run: |
           mkdir -p codex-review-output
           : > codex-review-output/final-message.md

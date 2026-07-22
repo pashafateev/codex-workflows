@@ -63,6 +63,8 @@ Each caller repository must define:
 - Actions variable `CODEX_REVIEW_FALLBACK_MODEL` (recommended; currently `gpt-5.5`)
 
 Secrets remain scoped to the caller repository and are passed explicitly to the reusable workflow.
+The review job fails visibly when `OPENAI_API_KEY` is missing instead of
+reporting a successful review without running Codex.
 
 ## Versioning
 
