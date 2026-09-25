@@ -146,6 +146,7 @@ jobs:
               --output-last-message "$attempt_output" \
               --color never \
               --sandbox read-only \
+              --config 'model_reasoning_effort="high"' \
               "$@" \
               -
             status=$?

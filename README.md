@@ -19,7 +19,8 @@ trusted `/codex review` commands. Missing revisions or an unavailable merge base
 fail the job rather than silently selecting a different comparison.
 
 The primary model remains the Codex CLI default; `fallback_model` is used only
-when that attempt fails. This range fix does not change model or reasoning settings.
+when that attempt fails. Both primary and fallback attempts explicitly use
+`model_reasoning_effort="high"`.
 
 ## Caller setup
 
