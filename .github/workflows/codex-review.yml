@@ -84,9 +84,22 @@ jobs:
       - uses: actions/checkout@v5
         if: steps.pr_context.outputs.same_repo == 'true' && steps.api_key.outputs.available == 'true'
         with:
-          ref: refs/pull/${{ steps.pr_context.outputs.number }}/merge
-          fetch-depth: 2
+          ref: ${{ steps.pr_context.outputs.head_sha }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Prepare PR review range
+        id: review_range
+        if: steps.pr_context.outputs.same_repo == 'true' && steps.api_key.outputs.available == 'true'
+        env:
+          PR_BASE_SHA: ${{ steps.pr_context.outputs.base_sha }}
+          PR_HEAD_SHA: ${{ steps.pr_context.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          merge_base="$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")"
+          git diff --no-ext-diff --no-textconv --find-renames \
+            "$merge_base" "$PR_HEAD_SHA" > "$RUNNER_TEMP/codex-review.diff"
+          printf 'merge_base=%s\n' "$merge_base" >> "$GITHUB_OUTPUT"
 
       - name: Initialize Codex feedback artifact
         if: always()
@@ -107,7 +120,11 @@ jobs:
           CODEX_REVIEW_FALLBACK_MODEL: ${{ inputs.fallback_model }}
           CODEX_REVIEW_PROMPT: |
             Review pull request #${{ steps.pr_context.outputs.number }} in ${{ github.repository }} for bugs, regressions, security issues, and missing tests.
-            Review only the changes from ${{ steps.pr_context.outputs.base_sha }} to ${{ steps.pr_context.outputs.head_sha }} (trigger: ${{ github.event_name }}). Do not suggest broad refactors or style-only changes.
+            Review only the PR diff saved at ${{ runner.temp }}/codex-review.diff (trigger: ${{ github.event_name }}).
+            This diff compares the computed merge base ${{ steps.review_range.outputs.merge_base }} to PR head ${{ steps.pr_context.outputs.head_sha }}. The checkout is that exact PR head.
+            To inspect individual changes, use git diff ${{ steps.review_range.outputs.merge_base }} ${{ steps.pr_context.outputs.head_sha }} -- <path>.
+            Do not compare the base branch tip directly to the PR head: changes added only to the base branch are not deletions by this PR.
+            Read surrounding code as needed, but report only issues introduced by this PR. Do not suggest broad refactors or style-only changes.
             Prioritize actionable findings with file and line references. If there are no findings, say that clearly. Do not edit files or create commits.
 
             Pull request title and body:
@@ -129,6 +146,7 @@ jobs:
               --output-last-message "$attempt_output" \
               --color never \
               --sandbox read-only \
+              --config 'model_reasoning_effort="high"' \
               "$@" \
               -
             status=$?
