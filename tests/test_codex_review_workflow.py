@@ -10,14 +10,14 @@ class CodexReviewWorkflowTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.workflow = WORKFLOW.read_text()
 
-    def test_checkout_fetches_merge_parents_without_persisting_credentials(self) -> None:
+    def test_checkout_fetches_full_history_without_persisting_credentials(self) -> None:
         checkout_start = self.workflow.index("      - uses: actions/checkout@v5")
         initialize_start = self.workflow.index(
             "      - name: Initialize Codex feedback artifact"
         )
         checkout_block = self.workflow[checkout_start:initialize_start]
 
-        self.assertIn("          fetch-depth: 2\n", checkout_block)
+        self.assertIn("          fetch-depth: 0\n", checkout_block)
         self.assertIn("          persist-credentials: false\n", checkout_block)
         self.assertNotIn("      - name: Pre-fetch PR refs\n", self.workflow)
 

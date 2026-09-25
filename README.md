@@ -9,6 +9,18 @@ Reusable GitHub Actions workflows for automatic Codex pull-request reviews.
 
 The split keeps the review job read-only while granting write access only to the feedback job that runs from the caller repository's default branch.
 
+## Review scope
+
+The review checks out the exact PR head with full Git history, computes its merge
+base with the event's base SHA, and saves that diff for Codex to review. Commits
+added only to the base branch are excluded, so a branch behind `main` does not
+appear to delete newer base-branch work. This applies to automatic reviews and
+trusted `/codex review` commands. Missing revisions or an unavailable merge base
+fail the job rather than silently selecting a different comparison.
+
+The primary model remains the Codex CLI default; `fallback_model` is used only
+when that attempt fails. This range fix does not change model or reasoning settings.
+
 ## Caller setup
 
 Create `.github/workflows/codex-review.yml` in the caller repository:
@@ -69,3 +81,14 @@ reporting a successful review without running Codex.
 ## Versioning
 
 Release tags such as `v1.0.0` are immutable. Callers pin the full audited commit SHA and retain the release tag in a comment for readability. Update callers through normal pull requests when a new release is published.
+
+## Validation
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+```
+
+The tests execute the workflow's range-preparation step against temporary Git
+repositories, including diverged branches, up-to-date branches, missing revisions,
+and unrelated histories. CI also runs actionlint.
